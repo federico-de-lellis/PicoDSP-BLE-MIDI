@@ -1,0 +1,7 @@
+/target
+
+# Excluded from the public repository (kept only in the private dev repo)
+CLAUDE.md
+AGENTS.md
+.claude/
+docs/
