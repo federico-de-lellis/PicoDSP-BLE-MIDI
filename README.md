@@ -94,8 +94,21 @@ See `tools/midictl/README.md` for details.
 
 ## Project layout
 
-See [`AGENTS.md`](AGENTS.md) for an in-depth tour of the architecture (dual-core split, audio
-path, MIDI/BLE handling, storage, PSRAM, and the locally-patched vendored crates).
+The firmware is split across the two cores and organised by subsystem:
+
+- `src/main.rs` — boot, clock/PSRAM setup, and launching both cores.
+- `src/tasks/` — `core0.rs` (USB device, I2S audio feed, storage, BLE host) and `core1.rs`
+  (the DSP: builds the synth voice/effects chain and produces audio blocks).
+- `src/control/` — MIDI handling (`midi.rs`) and the CC → DSP-parameter map (`cc_map.rs`).
+- `src/bt/` — the BLE Central: scans/pairs with a BLE-MIDI keyboard and decodes its notifications.
+- `src/dsp/` — synth construction, the ladder (Moog) filter, and the PSRAM-backed delay.
+- `src/data/` — the 128-preset factory bank (`presets.rs`) and multi-sector flash storage.
+- `src/usb/` — USB Audio (UAC1), USB-MIDI, and the USB-serial logger device.
+- `src/psram.rs` — the 8 MiB APS6404L PSRAM driver on the QMI bus.
+- `vendor/` — locally-patched `cyw43`, `trouble-host`, and `infinitedsp-core` (see
+  [`Cargo.toml`](Cargo.toml) for what each patch changes).
+- `memory.x` / `build.rs` — linker layout, including the hot code relocated to SRAM.
+- `tools/midictl/` — the host-side USB-MIDI CLI.
 
 ## Changes from the original picoDSP
 
@@ -146,8 +159,6 @@ functional changes:
   silence/noise.
 - **Hot code relocated to SRAM** (DSP, BLE/MIDI, cyw43, libm) to keep instruction fetch off the
   QMI/XIP bus the PSRAM delay shares — the fix for BLE-radio audio clicks.
-
-> See [`AGENTS.md`](AGENTS.md) for the engineering detail behind each of these.
 
 ## Credits
 
